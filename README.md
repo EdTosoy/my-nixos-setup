@@ -97,6 +97,59 @@ See [Neovim ownership and recovery](nvim/README.md) for restore commands,
 intentional updates, and parser/toolchain limitations. Do not use plugin updates
 as recovery operations.
 
+## Screen recording
+
+Press **Super+Ctrl+R** or run `record-toggle` in Sway to start. Use the same
+shortcut or command again to stop. Wait for Dunst to show the saved filename
+before opening it. The recorder captures the focused display at native
+resolution and 30 FPS, with H.264 (software x264, CRF 24) and AAC from the
+default playback monitor in an MKV file.
+
+Recordings go to `/mnt/storage/Recordings`. The controller checks the configured
+filesystem and requires at least 20 GiB available to start. It starts a graceful
+stop below 2 GiB. A `.mkv.partial` file may remain if recording fails. Check
+the log before deciding what to do with it.
+
+```bash
+findmnt --mountpoint /mnt/storage
+df -h /mnt/storage
+pactl get-default-sink
+pactl --format=json list sinks | jq '.[] | {name, monitor_source}'
+pactl list short sources
+journalctl --user -u sway-recording.service -n 60
+```
+
+If desktop audio is missing, select a working playback device and check that
+its `monitor_source` appears in the source list. Start a new recording after
+changing devices. To adjust quality, change `CRF` in
+`scripts/record-toggle.py`. A lower value increases quality and usually file
+size. Edit the recording binding in `sway/config` to change the shortcut.
+
+### First recording after activation
+
+Follow the build and activation workflow below, then run `swaymsg reload` in
+your Sway session. Focus the display you intend to record. Start with
+**Super+Ctrl+R**, play a few seconds of permitted desktop audio, and press the
+shortcut again. Copy the path shown in the stopped notification into `file`.
+
+```bash
+file='/mnt/storage/Recordings/replace-with-the-saved-filename.mkv'
+test -s "$file"
+du -h -- "$file"
+ffprobe -v error -show_entries \
+  stream=codec_type,codec_name,width,height,avg_frame_rate:format=duration,size \
+  -of json "$file"
+ffplay -autoexit "$file"
+```
+
+Check for H.264 at the focused display's resolution and 30 FPS, and an AAC
+track. Confirm the picture is smooth and that playback contains the desktop
+audio. Compare file size with the clip duration and content.
+
+To disable recording, stop any active session, remove the recording binding
+from `sway/config` and the recorder package entry and its `let` definitions
+from `home/desktop.nix`, then rebuild and reload Sway.
+
 ## Private provisioning and storage
 
 **Configuration recovery is not data backup.**

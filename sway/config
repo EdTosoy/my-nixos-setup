@@ -92,6 +92,9 @@ bindsym $mod+Shift+r exec swaymsg reload
 bindsym $mod+Right focus output right
 bindsym $mod+Left  focus output left
 
+# Screen recording
+bindsym $mod+Ctrl+r exec record-toggle
+
 bindsym F12 exec grim -g "$(slurp)" - | satty --filename -
 bindsym F11 exec grim -g "$(slurp)" - | satty --filename - --copy-command=wl-copy
 # Audio

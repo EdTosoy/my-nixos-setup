@@ -1,5 +1,32 @@
-{ config, pkgs, ... }:
 {
+  config,
+  osConfig,
+  pkgs,
+  ...
+}:
+let
+  storage = osConfig.fileSystems."/mnt/storage";
+  recorderPath = pkgs.lib.makeBinPath [
+    pkgs.ffmpeg
+    pkgs.libnotify
+    pkgs.pulseaudio
+    pkgs.sway
+    pkgs.systemd
+    pkgs.wf-recorder
+  ];
+  recorderScript = pkgs.replaceVars ../scripts/record-toggle.py {
+    storageDevice = storage.device;
+    storageType = storage.fsType;
+  };
+in
+{
+  home.packages = [
+    (pkgs.writeShellScriptBin "record-toggle" ''
+      export PATH="${recorderPath}"
+      exec ${pkgs.python312}/bin/python3 ${recorderScript} "$@"
+    '')
+  ];
+
   #################################
   # Cursor
   #################################
